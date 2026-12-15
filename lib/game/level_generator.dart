@@ -55,10 +55,16 @@ class LevelGenerator {
         while (run < source.length && source[source.length - run - 1] == source.last) {
           run++;
         }
-        final maxUnits = min(run, Tube.capacity - contents[to].length);
+        final target = contents[to];
+        final colour = source.last;
+        // Keep the destination's existing top colour separate from the moved
+        // run. Then the reverse pour moves exactly these units back, even when
+        // the source had more units of the same colour underneath.
+        if (target.isNotEmpty && target.last == colour) continue;
+        final maxUnits = min(run, Tube.capacity - target.length);
         if (maxUnits < 1) continue;
         final units = 1 + _random.nextInt(maxUnits);
-        final colour = source.last;
+        if (units > Tube.capacity - target.length) continue;
         for (var unit = 0; unit < units; unit++) {
           source.removeLast();
           contents[to].add(colour);
