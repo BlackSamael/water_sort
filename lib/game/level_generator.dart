@@ -33,7 +33,7 @@ class LevelGenerator {
 
     for (var attempt = 0; attempt < attempts; attempt++) {
       final contents = [
-        for (final colour in colours) List<Liquid>.filled(Tube.capacity, colour),
+        for (final colour in colours) List<Liquid>.filled(Tube.capacity, colour, growable: true),
         <Liquid>[],
         <Liquid>[],
       ];
