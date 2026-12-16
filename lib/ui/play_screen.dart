@@ -7,13 +7,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../game/game_state.dart';
 import '../game/level_generator.dart';
 import '../game/solver.dart';
+import '../progress/progress_store.dart';
+import 'level_launcher.dart';
 import 'tube_widget.dart';
 
 class PlayScreen extends StatefulWidget {
-  const PlayScreen({super.key, this.level = 1, this.seed = 1});
+  const PlayScreen({
+    super.key,
+    this.level = 1,
+    this.seed = 1,
+    this.onSolved,
+    this.onExit,
+  });
 
   final int level;
   final int seed;
+  final VoidCallback? onSolved;
+  final VoidCallback? onExit;
 
   @override
   State<PlayScreen> createState() => _PlayScreenState();
@@ -29,6 +39,7 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
   int _pourUnits = 0;
   Liquid? _pourColour;
   bool _inputBlocked = false;
+  bool _reportedSolved = false;
   bool? _reduceMotionOverride;
   AnimationController? _hintController;
   Timer? _hintTimer;
@@ -79,6 +90,7 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
       setState(() {
         _game = LevelGenerator(widget.seed).generate(widget.level).state;
         _selected = null;
+        _reportedSolved = false;
       });
     }
   }
@@ -148,6 +160,10 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
   }
 
   Future<void> _showWinDialog() async {
+    if (!_reportedSolved) {
+      _reportedSolved = true;
+      widget.onSolved?.call();
+    }
     final choice = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -160,16 +176,18 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
       ),
     );
     if (!mounted) return;
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    final next = choice == true ? widget.level + 1 : widget.level;
     if (choice == true) {
-      await prefs.setInt('furthestLevel', next);
+      final progress = await ProgressStore.load();
       if (!mounted) return;
+      await openLevel(context, progress, widget.level + 1);
+      return;
     }
-    Navigator.of(context).pushReplacement(MaterialPageRoute(
-      builder: (_) => PlayScreen(level: next, seed: next),
-    ));
+    if (!mounted) return;
+    setState(() {
+      _game = LevelGenerator(widget.seed).generate(widget.level).state;
+      _selected = null;
+      _reportedSolved = false;
+    });
   }
 
   void _undo() {
@@ -231,6 +249,11 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Back',
+            onPressed: widget.onExit ?? () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.arrow_back),
+          ),
           title: const Text('Water Sort'),
           actions: [
             Center(child: Text('Moves: ${_game.moves}')),

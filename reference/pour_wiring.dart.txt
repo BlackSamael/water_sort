@@ -1,0 +1,44 @@
+// The wiring, in the shape of your play screen. Your rules do not change:
+// they run as they do now, and only the last two lines are new.
+
+class _PlayScreenState extends State<PlayScreen> {
+  // Added: one controller, held next to your game state.
+  final TubeBoardController _board = TubeBoardController();
+
+  void _onTubeTapped(int index) {
+    // Added: while a pour is playing, ignore the tap. Nothing is queued, so a
+    // second pour can never start mid-animation.
+    if (_board.isPouring) return;
+
+    // ... your existing selection and pour rules, untouched ...
+    // They decide: from, to, units, colour, and the new contents of both tubes.
+
+    final move = PourMove(from: from, to: to, units: units, color: color);
+
+    // Added: your state is final before the animation starts, so the animation
+    // can never leave the game in a state the rules did not produce.
+    setState(() {
+      // ... your existing updates to tubes, selection, move count ...
+    });
+    _board.animatePour(move);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Expanded(
+          child: TubeBoard(
+            controller: _board,
+            tubes: tubes,            // List<List<Color>>, bottom-first
+            capacity: 4,
+            selectedIndex: selected,
+            onTubeTap: _onTubeTapped,
+            onSettled: _checkForWin, // optional: win dialog after it lands
+          ),
+        ),
+        // ... your existing controls ...
+      ],
+    );
+  }
+}
