@@ -20,6 +20,7 @@ void main() {
         if (solver.solve(state) == null) capRejected++;
       }
     }
+    // ignore: avoid_print
     print('Boards rejected by solver node cap: $capRejected');
   });
 }

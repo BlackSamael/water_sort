@@ -33,11 +33,17 @@ class Solver {
         final source = node.tubes[from];
         if (source.isEmpty) continue;
         for (var to = 0; to < node.tubes.length; to++) {
-          if (from == to) continue;
+          if (from == to) {
+            continue;
+          }
           final target = node.tubes[to];
           if (target.length == Tube.capacity ||
-              (target.isNotEmpty && target.last != source.last)) continue;
-          if (target.isEmpty && source.length == 1) continue;
+              (target.isNotEmpty && target.last != source.last)) {
+            continue;
+          }
+          if (target.isEmpty && source.length == 1) {
+            continue;
+          }
           final next = node.tubes.map((tube) => tube.toList()).toList();
           final colour = next[from].last;
           while (next[from].isNotEmpty && next[from].last == colour &&

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../game/game_state.dart';
 import 'palette.dart';
@@ -50,8 +50,16 @@ class _TubePainter extends CustomPainter {
       if (unitProgress <= 0) continue;
       final top = size.height - 2 - (slot + 1) * slotHeight;
       final color = sourceSlot >= 0 ? contents[index] : fillColour!;
-      canvas.drawRect(Rect.fromLTWH(innerLeft, top + slotHeight * (1 - unitProgress), innerWidth,
-          slotHeight * unitProgress), Paint()..color = liquidPalette[color]!);
+      final fillTopDown = sourceSlot < 0;
+      canvas.drawRect(
+        Rect.fromLTWH(
+          innerLeft,
+          top + (fillTopDown ? 0 : slotHeight * (1 - unitProgress)),
+          innerWidth,
+          slotHeight * unitProgress,
+        ),
+        Paint()..color = liquidPalette[color]!,
+      );
       if (slot > 0 && sourceSlot > 0 && contents[index] != contents[index - 1]) {
         canvas.drawRect(Rect.fromLTWH(innerLeft, top - 1.5, innerWidth, 3),
             Paint()..color = Colors.white.withValues(alpha: .92));
@@ -62,10 +70,11 @@ class _TubePainter extends CustomPainter {
       Paint()..color = Colors.white.withValues(alpha: .14),
     );
     canvas.restore();
+    final complete = liquids.length == Tube.capacity && liquids.every((liquid) => liquid == liquids.first);
     canvas.drawRRect(glass, Paint()
-      ..color = Colors.white.withValues(alpha: .9)
+      ..color = complete ? Colors.teal.withValues(alpha: .8) : Colors.white.withValues(alpha: .9)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1);
+      ..strokeWidth = complete ? 1.5 : 1);
   }
 
   @override

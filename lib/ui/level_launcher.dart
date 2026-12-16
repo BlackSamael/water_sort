@@ -1,0 +1,31 @@
+import 'package:flutter/material.dart';
+
+import '../progress/progress_store.dart';
+import 'level_route.dart';
+
+/// Opens one level and records the win when the game reports it.
+///
+/// Home and the level grid both call this, so a solved level unlocks the next
+/// one from either route.
+Future<void> openLevel(
+  BuildContext context,
+  ProgressStore progress,
+  int level,
+) async {
+  if (!progress.isUnlocked(level)) return;
+
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (routeContext) => buildLevelScreen(
+        context: routeContext,
+        level: level,
+        onSolved: () {
+          progress.markCompleted(level);
+        },
+        onExit: () {
+          Navigator.of(routeContext).maybePop();
+        },
+      ),
+    ),
+  );
+}

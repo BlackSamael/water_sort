@@ -53,6 +53,8 @@ class GameState {
   int moves;
   final List<_Snapshot> _history = [];
 
+  bool get canUndo => _history.isNotEmpty;
+
   bool canPour(int from, int to) {
     if (from < 0 || from >= tubes.length || to < 0 || to >= tubes.length) {
       return false;

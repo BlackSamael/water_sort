@@ -1,9 +1,12 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../game/game_state.dart';
 import '../game/level_generator.dart';
+import '../game/solver.dart';
 import 'tube_widget.dart';
 
 class PlayScreen extends StatefulWidget {
@@ -26,6 +29,11 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
   int _pourUnits = 0;
   Liquid? _pourColour;
   bool _inputBlocked = false;
+  bool? _reduceMotionOverride;
+  AnimationController? _hintController;
+  Timer? _hintTimer;
+  int? _hintFrom;
+  int? _hintTo;
   late final AnimationController _shakeController = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 350),
@@ -44,11 +52,14 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
     final prefs = await SharedPreferences.getInstance();
     final furthest = prefs.getInt('furthestLevel') ?? 1;
     if (widget.level > furthest) await prefs.setInt('furthestLevel', widget.level);
+  }
 
   @override
   void dispose() {
     _shakeController.dispose();
     _pourController?.dispose();
+    _hintController?.dispose();
+    _hintTimer?.cancel();
     super.dispose();
   }
 
@@ -96,7 +107,7 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
   void _startPour(int from, int to) {
     final moved = _game.tubes[from].topColourRun;
     final colour = _game.tubes[from].top!;
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion = _reduceMotionOverride ?? MediaQuery.of(context).disableAnimations;
     setState(() {
       _inputBlocked = true;
       _selected = null;
@@ -150,27 +161,123 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
     );
     if (!mounted) return;
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     final next = choice == true ? widget.level + 1 : widget.level;
-    if (choice == true) await prefs.setInt('furthestLevel', next);
+    if (choice == true) {
+      await prefs.setInt('furthestLevel', next);
+      if (!mounted) return;
+    }
     Navigator.of(context).pushReplacement(MaterialPageRoute(
       builder: (_) => PlayScreen(level: next, seed: next),
     ));
   }
 
+  void _undo() {
+    if (_inputBlocked || !_game.canUndo) return;
+    setState(() {
+      _game.undo();
+      _selected = null;
+    });
+  }
+
+  void _hint() {
+    if (_inputBlocked) return;
+    final solution = const Solver().solve(_game);
+    if (solution == null || solution.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No hint for this board')),
+      );
+      return;
+    }
+    _hintTimer?.cancel();
+    _hintController?.dispose();
+    final move = solution.first;
+    final controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
+    _hintController = controller;
+    setState(() {
+      _hintFrom = move.from;
+      _hintTo = move.to;
+    });
+    controller.repeat(reverse: true);
+    _hintTimer = Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      setState(() {
+        _hintFrom = null;
+        _hintTo = null;
+        _hintController?.dispose();
+        _hintController = null;
+      });
+    });
+  }
+
+  Future<void> _showSettings() async {
+    final platformDefault = MediaQuery.of(context).disableAnimations;
+    _reduceMotionOverride ??= platformDefault;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (context) => StatefulBuilder(builder: (context, setSheetState) => SafeArea(
+        child: SwitchListTile(
+          title: const Text('Reduce motion'),
+          value: _reduceMotionOverride ?? platformDefault,
+          onChanged: (value) {
+            setState(() => _reduceMotionOverride = value);
+            setSheetState(() {});
+          },
+        ),
+      )),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: Text('Level ${widget.level}'),
+          title: const Text('Water Sort'),
           actions: [
             Center(child: Text('Moves: ${_game.moves}')),
             IconButton(
-              tooltip: 'Restart',
-              onPressed: _inputBlocked ? null : _confirmRestart,
-              icon: const Icon(Icons.refresh),
+              tooltip: 'Settings',
+              onPressed: _showSettings,
+              icon: const Icon(Icons.settings),
             ),
           ],
         ),
-        body: LayoutBuilder(builder: (context, constraints) {
+        bottomNavigationBar: SafeArea(child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            TextButton.icon(
+              style: TextButton.styleFrom(minimumSize: const Size(88, 48)),
+              onPressed: !_inputBlocked && _game.canUndo ? _undo : null,
+              icon: const Icon(Icons.undo), label: const Text('Undo'),
+            ),
+            TextButton.icon(
+              style: TextButton.styleFrom(minimumSize: const Size(96, 48)),
+              onPressed: _inputBlocked ? null : _confirmRestart,
+              icon: const Icon(Icons.refresh), label: const Text('Restart'),
+            ),
+            TextButton.icon(
+              style: TextButton.styleFrom(minimumSize: const Size(88, 48)),
+              onPressed: _inputBlocked ? null : _hint,
+              icon: const Icon(Icons.lightbulb_outline), label: const Text('Hint'),
+            ),
+          ]),
+        )),
+        body: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Text('Level ${widget.level}', style: Theme.of(context).textTheme.labelLarge),
+              ),
+            ),
+          ),
+          const Divider(height: 1, thickness: 1),
+          Expanded(child: LayoutBuilder(builder: (context, constraints) {
           final count = _game.tubes.length;
           final columns = count <= 4 ? count : 4;
           final rows = (count / columns).ceil();
@@ -188,7 +295,8 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
               ],
             ),
           );
-        }),
+        })),
+        ]),
       );
 
   Widget _buildTube(int index, double width, double height) {
@@ -223,7 +331,15 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
             width: mathMax(width, 48),
             height: height + (selected ? 12 : 0),
             alignment: Alignment.bottomCenter,
-            child: Transform.rotate(
+            child: AnimatedBuilder(
+              animation: _hintController ?? const AlwaysStoppedAnimation<double>(0),
+              builder: (context, child) => Opacity(
+                opacity: (_hintFrom == index || _hintTo == index)
+                    ? .55 + .45 * (_hintController?.value ?? 0)
+                    : 1,
+                child: child,
+              ),
+              child: Transform.rotate(
               angle: tilt * progress,
               alignment: Alignment.topCenter,
               child: shake == null
@@ -238,6 +354,7 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
                       child: child,
                     ),
                   ),
+              ),
             ),
           ),
         ),
