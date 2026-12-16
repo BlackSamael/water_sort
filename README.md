@@ -33,7 +33,7 @@ The APK is written to `build/app/outputs/flutter-apk/app-release.apk`.
 
 ## Level generation
 
-Each level starts from a solved board with 4–8 colours and two empty tubes. The generator applies seeded reverse pours and records them. Reversing those pours restores the solved board, so the generated level has a solution by construction. Levels 1–40 increase the colour count and number of reverse pours. The solver is used for hints and tests.
+Each level starts from a solved board with 4–8 colours and two empty tubes. The generator applies seeded reverse pours and records them. Reversing those pours restores the solved board, so the generated level has a solution by construction. Levels run from 1 to 100; the colour count grows to eight, then later levels add more reverse pours. The solver is used for hints and tests.
 
 ## Folder layout
 

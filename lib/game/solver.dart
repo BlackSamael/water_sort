@@ -31,7 +31,7 @@ class Solver {
       if (_won(node.tubes)) return node.path;
       for (var from = 0; from < node.tubes.length; from++) {
         final source = node.tubes[from];
-        if (source.isEmpty) continue;
+        if (source.isEmpty || _isComplete(source)) continue;
         for (var to = 0; to < node.tubes.length; to++) {
           if (from == to) {
             continue;
@@ -62,6 +62,9 @@ class Solver {
 
   static bool _won(List<List<Liquid>> tubes) => tubes.every((tube) =>
       tube.isEmpty || (tube.length == Tube.capacity && tube.every((liquid) => liquid == tube.first)));
+
+  static bool _isComplete(List<Liquid> tube) =>
+      tube.length == Tube.capacity && tube.every((liquid) => liquid == tube.first);
 
   static String _key(List<List<Liquid>> tubes) {
     final parts = tubes.map((tube) => tube.map((liquid) => liquid.index).join()).toList()..sort();

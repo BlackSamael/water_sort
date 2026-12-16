@@ -19,13 +19,17 @@ class GeneratedLevel {
 }
 
 class LevelGenerator {
+  static const int maxLevel = 100;
+
   LevelGenerator(int seed) : _random = Random(seed);
 
   final Random _random;
   String? _previousKey;
 
   GeneratedLevel generate(int level) {
-    if (level < 1 || level > 40) throw RangeError.range(level, 1, 40, 'level');
+    if (level < 1 || level > maxLevel) {
+      throw RangeError.range(level, 1, maxLevel, 'level');
+    }
     final colourCount = level <= 5 ? 4 : (level - 1) ~/ 5 + 4;
     final colours = Liquid.values.take(colourCount).toList();
     final poursPerColour = 5 + (level - 1) ~/ 4;
@@ -64,6 +68,9 @@ class LevelGenerator {
         final maxUnits = min(run, Tube.capacity - target.length);
         if (maxUnits < 1) continue;
         final units = 1 + _random.nextInt(maxUnits);
+        // The inverse pour must not start from a tube that would already be
+        // complete, because complete tubes are locked during play.
+        if (target.isEmpty && units == Tube.capacity) continue;
         if (units > Tube.capacity - target.length) continue;
         for (var unit = 0; unit < units; unit++) {
           source.removeLast();

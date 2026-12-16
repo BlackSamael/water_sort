@@ -7,7 +7,7 @@ class ProgressStore {
   ProgressStore._(this._prefs, this._unlocked, this._completed);
 
   /// Keep this in step with the level count in your generator.
-  static const int levelCount = 40;
+  static const int levelCount = 100;
 
   static const String _unlockedKey = 'ws_unlocked_level';
   static const String _completedKey = 'ws_completed_levels';

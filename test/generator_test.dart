@@ -7,7 +7,7 @@ void main() {
     var capRejected = 0;
     const solver = Solver();
     for (var seed = 1; seed <= 50; seed++) {
-      for (var level = 1; level <= 40; level++) {
+      for (var level = 1; level <= LevelGenerator.maxLevel; level++) {
         final generated = LevelGenerator(seed).generate(level);
         final state = generated.state;
         expect(state.isWon, isFalse, reason: 'seed=$seed level=$level');

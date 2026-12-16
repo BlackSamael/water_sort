@@ -10,22 +10,27 @@ import 'level_route.dart';
 Future<void> openLevel(
   BuildContext context,
   ProgressStore progress,
-  int level,
-) async {
+  int level, {
+  bool replaceCurrent = false,
+}) async {
   if (!progress.isUnlocked(level)) return;
 
-  await Navigator.of(context).push<void>(
-    MaterialPageRoute<void>(
-      builder: (routeContext) => buildLevelScreen(
-        context: routeContext,
-        level: level,
-        onSolved: () {
-          progress.markCompleted(level);
-        },
-        onExit: () {
-          Navigator.of(routeContext).maybePop();
-        },
-      ),
+  final route = MaterialPageRoute<void>(
+    builder: (routeContext) => buildLevelScreen(
+      context: routeContext,
+      level: level,
+      onSolved: () {
+        progress.markCompleted(level);
+      },
+      onExit: () {
+        Navigator.of(routeContext).maybePop();
+      },
     ),
   );
+  final navigator = Navigator.of(context);
+  if (replaceCurrent) {
+    await navigator.pushReplacement<void, void>(route);
+  } else {
+    await navigator.push<void>(route);
+  }
 }

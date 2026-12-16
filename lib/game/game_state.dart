@@ -14,6 +14,7 @@ class Tube {
   List<Liquid> get liquids => List.unmodifiable(_liquids);
   bool get isEmpty => _liquids.isEmpty;
   bool get isFull => _liquids.length == capacity;
+  bool get isComplete => isFull && _liquids.every((liquid) => liquid == _liquids.first);
   Liquid? get top => isEmpty ? null : _liquids.last;
 
   int get topColourRun {
@@ -63,6 +64,7 @@ class GameState {
     final source = tubes[from];
     final target = tubes[to];
     return !source.isEmpty &&
+        !source.isComplete &&
         !target.isFull &&
         (target.isEmpty || target.top == source.top);
   }
@@ -85,8 +87,7 @@ class GameState {
     return PourResult(unitsMoved: moved);
   }
 
-  bool get isWon => tubes.every((tube) =>
-      tube.isEmpty || (tube.isFull && tube.liquids.every((liquid) => liquid == tube.top)));
+  bool get isWon => tubes.every((tube) => tube.isEmpty || tube.isComplete);
 
   bool undo() {
     if (_history.isEmpty) return false;

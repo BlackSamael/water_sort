@@ -86,7 +86,9 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
     if (_boardController.isPouring) return;
     setState(() {
       if (_selected == null) {
-        if (!_game.tubes[index].isEmpty) _selected = index;
+        if (!_game.tubes[index].isEmpty && !_game.tubes[index].isComplete) {
+          _selected = index;
+        }
         return;
       }
       if (_selected == index) {
@@ -138,7 +140,17 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
     if (choice == true) {
       final progress = await ProgressStore.load();
       if (!mounted) return;
-      await openLevel(context, progress, widget.level + 1);
+      // The route's onSolved callback intentionally has a synchronous
+      // signature. Await the idempotent write here before openLevel checks
+      // that the next level is unlocked.
+      await progress.markCompleted(widget.level);
+      if (!mounted) return;
+      await openLevel(
+        context,
+        progress,
+        widget.level + 1,
+        replaceCurrent: true,
+      );
       return;
     }
     if (!mounted) return;
