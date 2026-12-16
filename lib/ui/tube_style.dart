@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A cool grey-blue, so the glass reads as glass rather than as a grey panel.
 const Color _glassEdge = Color(0xFF23414D);
