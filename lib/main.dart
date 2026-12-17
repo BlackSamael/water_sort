@@ -1,21 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ui/home_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  final prefs = await SharedPreferences.getInstance();
-  final level = prefs.getInt('furthestLevel') ?? 1;
-  runApp(WaterSortApp(initialLevel: level));
+  runApp(const WaterSortApp());
 }
 
 class WaterSortApp extends StatelessWidget {
-  const WaterSortApp({super.key, this.initialLevel = 1});
-
-  final int initialLevel;
+  const WaterSortApp({super.key});
 
   @override
   Widget build(BuildContext context) {

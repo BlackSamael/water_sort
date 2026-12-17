@@ -19,10 +19,10 @@ flutter run
 ## Build the release APK
 
 ```sh
-flutter build apk --release
+flutter build apk --release --split-per-abi
 ```
 
-The APK is written to `build/app/outputs/flutter-apk/app-release.apk`.
+Flutter writes one APK per CPU architecture under `build/app/outputs/flutter-apk/`. For most current Android phones, use `app-arm64-v8a-release.apk`. This avoids shipping native libraries for architectures the phone cannot run. The unsplit `flutter build apk --release` command still produces the larger universal `app-release.apk`.
 
 ## Rules
 

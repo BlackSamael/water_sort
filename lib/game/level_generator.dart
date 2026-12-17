@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'game_state.dart';
+import 'level_catalog.dart';
 
 class ReverseMove {
   const ReverseMove({required this.from, required this.to, required this.units});
@@ -19,7 +20,7 @@ class GeneratedLevel {
 }
 
 class LevelGenerator {
-  static const int maxLevel = 100;
+  static const int maxLevel = LevelCatalog.count;
 
   LevelGenerator(int seed) : _random = Random(seed);
 
@@ -67,11 +68,16 @@ class LevelGenerator {
         if (target.isNotEmpty && target.last == colour) continue;
         final maxUnits = min(run, Tube.capacity - target.length);
         if (maxUnits < 1) continue;
-        final units = 1 + _random.nextInt(maxUnits);
-        // The inverse pour must not start from a tube that would already be
-        // complete, because complete tubes are locked during play.
-        if (target.isEmpty && units == Tube.capacity) continue;
-        if (units > Tube.capacity - target.length) continue;
+        // The inverse pour must land on an empty tube or the same colour.
+        // Leaving a different colour exposed would make the recorded solution
+        // illegal. Also avoid creating a complete tube that is locked in play.
+        final validUnitCount = run < source.length
+            ? min(maxUnits, run - 1)
+            : (target.isEmpty && maxUnits == Tube.capacity
+                ? maxUnits - 1
+                : maxUnits);
+        if (validUnitCount < 1) continue;
+        final units = 1 + _random.nextInt(validUnitCount);
         for (var unit = 0; unit < units; unit++) {
           source.removeLast();
           contents[to].add(colour);

@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../game/game_state.dart';
 import '../game/level_generator.dart';
-import '../game/solver.dart' as solver;
+import '../game/solver.dart';
 import '../progress/progress_store.dart';
 import 'level_launcher.dart';
 import 'palette.dart';
@@ -45,13 +45,6 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _game = LevelGenerator(widget.seed).generate(widget.level).state;
-    _recordReachedLevel();
-  }
-
-  Future<void> _recordReachedLevel() async {
-    final prefs = await SharedPreferences.getInstance();
-    final furthest = prefs.getInt('furthestLevel') ?? 1;
-    if (widget.level > furthest) await prefs.setInt('furthestLevel', widget.level);
   }
 
   @override
@@ -169,10 +162,14 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
     });
   }
 
-  void _hint() {
+  Future<void> _hint() async {
     if (_boardController.isPouring) return;
-    final solution = const solver.Solver().solve(_game);
-    if (solution == null || solution.isEmpty) {
+    final tubeContents = _game.tubes
+        .map((tube) => tube.liquids.map((liquid) => liquid.index).toList())
+        .toList(growable: false);
+    final nextPour = await compute(solveNextPour, tubeContents);
+    if (!mounted) return;
+    if (nextPour == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No hint for this board')),
       );
@@ -180,12 +177,11 @@ class _PlayScreenState extends State<PlayScreen> with TickerProviderStateMixin {
     }
     _hintTimer?.cancel();
     _hintController?.dispose();
-    final move = solution.first;
     final controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
     _hintController = controller;
     setState(() {
-      _hintFrom = move.from;
-      _hintTo = move.to;
+      _hintFrom = nextPour[0];
+      _hintTo = nextPour[1];
     });
     controller.repeat(reverse: true);
     _hintTimer = Timer(const Duration(seconds: 2), () {

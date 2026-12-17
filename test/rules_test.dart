@@ -32,6 +32,18 @@ void main() {
     expect(game.pour(0, 1).unitsMoved, 0);
   });
 
+  test('refuses pouring from a completed tube into an empty tube', () {
+    final game = GameState([
+      Tube(List.filled(Tube.capacity, Liquid.red)),
+      Tube(),
+    ]);
+
+    expect(game.tubes.first.isComplete, isTrue);
+    expect(game.canPour(0, 1), isFalse);
+    expect(game.pour(0, 1).unitsMoved, 0);
+    expect(game.moves, 0);
+  });
+
   test('partially pours when only two spaces remain', () {
     final game = GameState([
       Tube([Liquid.red, Liquid.blue, Liquid.blue, Liquid.blue]),
